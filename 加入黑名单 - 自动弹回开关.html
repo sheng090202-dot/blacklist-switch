@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>加入黑名单 - 自动弹回开关</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Inter 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    }
+
+    /* 开关轨道过渡动画：从 #e5e5e5 平滑过渡为 #34c759 */
+    .switch-track {
+      background-color: #e5e5e5;
+      transition: background-color 180ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .switch-btn.is-on .switch-track {
+      background-color: #34c759;
+    }
+
+    /* 开关滑块位移动画 */
+    .switch-thumb {
+      transform: translateX(0);
+      transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    /* 开启状态滑块向右移动 20px (轨道宽 52px - 内边距 3px*2 - 滑块宽 26px = 20px) */
+    .switch-btn.is-on .switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* 焦点可见性样式（无障碍支持） */
+    .switch-btn:focus-visible {
+      outline: 2px solid #34c759;
+      outline-offset: 3px;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4 sm:p-6">
+
+  <!-- 主容器：模拟手机设置项居中卡片 -->
+  <main class="w-full max-w-md">
+    <!-- 设置项横条 -->
+    <section
+      class="bg-white rounded-2xl shadow-sm border border-gray-200/70 px-5 py-4 flex items-center justify-between transition-shadow hover:shadow-md"
+      aria-label="黑名单设置"
+    >
+      <!-- 左侧文字 -->
+      <label
+        for="blacklist-switch"
+        class="text-base sm:text-lg font-medium text-gray-900 select-none cursor-pointer"
+      >
+        加入黑名单
+      </label>
+
+      <!-- 右侧自动弹回开关按钮 -->
+      <button
+        id="blacklist-switch"
+        type="button"
+        role="switch"
+        aria-checked="false"
+        aria-label="加入黑名单开关"
+        class="switch-btn relative inline-flex items-center w-[52px] h-[32px] p-[3px] rounded-full cursor-pointer shrink-0 border-0 bg-transparent appearance-none focus:outline-none tap-highlight-transparent"
+      >
+        <!-- 轨道背景 -->
+        <span class="switch-track absolute inset-0 rounded-full" aria-hidden="true"></span>
+        <!-- 白色圆形滑块 -->
+        <span class="switch-thumb relative z-10 block w-[26px] h-[26px] bg-white rounded-full" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <!-- 底部轻量状态提示 -->
+    <p
+      id="status-tip"
+      class="mt-3 text-center text-xs text-gray-400 transition-opacity duration-200"
+      aria-live="polite"
+    >
+      点击开关测试效果（650ms 后自动弹回）
+    </p>
+  </main>
+
+  <script>
+    /**
+     * 自动弹回开关交互逻辑
+     * 功能：点击后立即变为开启状态（绿色），停留 650ms 后自动弹回关闭状态（灰色）。
+     * 支持在开启期间多次点击，每次点击都会重置 650ms 倒计时。
+     */
+    (function () {
+      const switchBtn = document.getElementById('blacklist-switch');
+      const statusTip = document.getElementById('status-tip');
+      const RESET_DELAY = 650; // 自动弹回延迟时间（毫秒）
+      let resetTimer = null;
+
+      /**
+       * 设置开关状态并同步更新无障碍属性与提示文本
+       * @param {boolean} isOn - 是否开启
+       */
+      function setSwitchState(isOn) {
+        if (isOn) {
+          switchBtn.classList.add('is-on');
+          switchBtn.setAttribute('aria-checked', 'true');
+          statusTip.textContent = '已开启，将在 650ms 后自动弹回…';
+          statusTip.classList.remove('text-gray-400');
+          statusTip.classList.add('text-emerald-600');
+        } else {
+          switchBtn.classList.remove('is-on');
+          switchBtn.setAttribute('aria-checked', 'false');
+          statusTip.textContent = '已自动关闭（点击可再次触发）';
+          statusTip.classList.remove('text-emerald-600');
+          statusTip.classList.add('text-gray-400');
+        }
+      }
+
+      /**
+       * 触发开关点击事件
+       */
+      function handleToggle() {
+        // 如果之前有未执行的定时器，先清除以支持重新计时
+        if (resetTimer !== null) {
+          clearTimeout(resetTimer);
+        }
+
+        // 切换为开启状态（绿色、滑块右移）
+        setSwitchState(true);
+
+        // 650ms 后自动弹回关闭状态（灰色、滑块左移）
+        resetTimer = setTimeout(() => {
+          setSwitchState(false);
+          resetTimer = null;
+        }, RESET_DELAY);
+      }
+
+      // 绑定点击事件（同时兼容鼠标点击与触屏轻触）
+      switchBtn.addEventListener('click', handleToggle);
+    })();
+  </script>
+</body>
+</html>
